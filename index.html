@@ -123,6 +123,8 @@ select{font:inherit;border:1px solid var(--line);background:var(--card);color:va
 .hrow .r{text-align:right;font-size:12.5px;font-weight:700;line-height:1.35}
 .hrow .r small{display:block;font-weight:500;color:var(--sub)}
 .res-win{color:var(--good)} .res-loss{color:var(--bad)} .res-open{color:var(--sub)}
+.res{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--chip,rgba(127,127,127,.1));font-size:14px;line-height:1.5}
+.res b{font-size:15px} .res small{display:block;color:var(--sub);font-size:12px}
 .vg{color:var(--good);font-weight:700} .vb{color:var(--bad);font-weight:700}
 .more{text-align:center;margin-top:12px}
 /* 趨勢總覽 */
@@ -312,6 +314,9 @@ $('#tfsave').onclick = () => {
 const fmt = (x, d) => Number(x).toFixed(d);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+const resCls = s => !s.result ? 'res-open' : s.max_r >= 5 ? 'res-win' : s.hit ? 'res-loss' : 'res-open';
+const resTxt = s => !s.result ? '計算中' : s.max_r >= 5 ? s.result.replace(/^進行中・/, '') + '（5R 停利已到）' : s.result;
+const rTimes = s => { const t = s.r_t || {}; return ['1', '2', '3', '5', '10'].filter(k => t[k]).map(k => `${k}R ${t[k].slice(5)}`).concat(s.hit ? [`停損 ${s.hit.slice(5)}`] : []).join('・'); };
 function card(s, fresh){
   const good = s.verdict === '有利', d = s.digits;
   const tp10 = s.tp10 ?? (s.entry + (s.side === '多' ? 1 : -1) * 10 * Math.abs(s.entry - s.sl));
@@ -336,6 +341,7 @@ function card(s, fresh){
     <div class="why">${why || '各因素中性'}</div>
     ${s.events && s.events.length ? `<div class="ev">⚠ ${esc(s.events.join('；'))}</div>` : ''}
     ${s.advice === '不建議' ? `<div class="skip">⛔ 不建議做：${esc(s.skip_why)}</div>` : (s.advice === '建議' ? `<div class="okpick">✅ 建議做（已通過：不追太遠、同組只做一筆）</div>` : '')}
+    <div class="res"><b class="${resCls(s)}">📍 結果：${esc(resTxt(s))}</b>　停損前最遠 ${s.max_r ?? 0}R${rTimes(s) ? `<small>${esc(rTimes(s))}（MT4 時間）</small>` : ''}</div>
     <div class="verdict ${good ? 'good' : 'bad'}"><span>${good ? '🟢 有利' : '🔴 不利'}</span><small>${STR(s.strength)}　${s.ratio > 0 ? '+' : ''}${s.ratio.toFixed(2)}</small></div>
   </article>`;
 }
@@ -412,23 +418,23 @@ function renderHist(){
   const q = $('#q').value.trim().toUpperCase(), mon = $('#hmon').value;
   const rows = HIST.filter(s => (F === 'all' || s.verdict === F || s.side === F || (F === '順勢' && s.trend === '順勢'))
     && (TFF === 'all' || (s.tf || 'H4') === TFF) && (!q || s.sym.includes(q)) && (mon === 'all' || s.time.startsWith(mon)));
-  const closed = rows.filter(s => s.result && s.result !== '進行中');
-  const st = v => { const g = closed.filter(s => s.verdict === v); return [g.filter(s => s.max_r >= 3).length, g.length]; };
-  const [g3, gn] = st('有利'), [b3, bn] = st('不利');
-  const all3 = closed.filter(s => s.max_r >= 3).length;
-  $('#hcount').textContent = `共 ${rows.length} 筆吞噬`;
-  $('#hstats').innerHTML = `
-    <div class="hs"><b>${pct(all3, closed.length)}</b><span>停損前到過 3R（${all3}/${closed.length}）</span></div>
-    <div class="hs"><b class="vg">${pct(g3, gn)}</b><span>🟢 有利 到 3R（${g3}/${gn}）</span></div>
-    <div class="hs"><b class="vb">${pct(b3, bn)}</b><span>🔴 不利 到 3R（${b3}/${bn}）</span></div>
-    <div class="hs"><b>${pct(closed.filter(s => s.max_r >= 10).length, closed.length)}</b><span>到過 10R</span></div>`;
+  // 每個 R：到過＝成功；還沒到就停損＝失敗；還在跑又沒到＝不算
+  const reach = (g, n) => { const y = g.filter(s => s.max_r >= n).length, no = g.filter(s => s.max_r < n && s.hit).length; return [y, y + no]; };
+  const tile = (g, n, lab, c = '') => { const [y, t] = reach(g, n); return `<div class="hs"><b class="${c}">${pct(y, t)}</b><span>${lab}（${y}/${t}）</span></div>`; };
+  const good = rows.filter(s => s.verdict === '有利'), bad = rows.filter(s => s.verdict === '不利');
+  const sl0 = rows.filter(s => s.hit && s.max_r < 1).length, slAll = rows.filter(s => s.hit || s.max_r >= 1).length;
+  const open = rows.filter(s => !s.hit).length;
+  $('#hcount').textContent = `共 ${rows.length} 筆吞噬（還沒停損 ${open} 筆，每小時更新）`;
+  $('#hstats').innerHTML = [1, 2, 3, 5, 10].map(n => tile(rows, n, `停損前到 ${n}R`)).join('')
+    + `<div class="hs"><b class="vb">${pct(sl0, slAll)}</b><span>沒到 1R 就停損（${sl0}/${slAll}）</span></div>`
+    + tile(good, 5, '🟢 有利 到 5R', 'vg') + tile(bad, 5, '🔴 不利 到 5R', 'vb');
   $('#hlist').innerHTML = rows.length ? rows.slice(0, HSHOW).map(s => {
-    const cls = !s.result || s.result === '進行中' ? 'res-open' : s.max_r >= 3 ? 'res-win' : 'res-loss';
+    const cls = resCls(s);
     return `<div class="hrow">
       <div class="d">${s.time.slice(0, 10)}<br>${s.time.slice(11)} MT4</div>
       <div class="m"><b>${esc(s.sym)}</b><span class="tf">${tfn(s.tf)}</span>${SIDE[s.side]}<br>
         <small><span class="${s.verdict === '有利' ? 'vg' : 'vb'}">${s.verdict === '有利' ? '🟢 有利' : '🔴 不利'}</span>${STR(s.strength)}・${s.trend}・停損 ${Number(s.sl).toFixed(s.digits)}</small></div>
-      <div class="r ${cls}">${esc(s.result || '計算中')}<small>最大 ${s.max_r === '' ? '–' : s.max_r + 'R'}</small></div>
+      <div class="r ${cls}">${esc(resTxt(s))}<small>最遠 ${s.max_r === '' ? '–' : s.max_r + 'R'}${s.hit ? '・停損 ' + s.hit.slice(5, 16) : ''}</small></div>
     </div>`; }).join('') : '<div class="empty">沒有符合的紀錄</div>';
   $('#hmore').hidden = rows.length <= HSHOW;
 }
