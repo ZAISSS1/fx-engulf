@@ -64,6 +64,8 @@ button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
 .stat b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em}
 .stat span{font-size:12px;color:var(--sub)}
+.stat small{display:block;margin-top:6px;font-size:12px;line-height:1.55;color:var(--sub)}
+.stat small i{font-style:normal;font-weight:700} .stat small .w{color:var(--good)} .stat small .l{color:var(--bad)}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .chip{border:1px solid var(--line);background:transparent;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub)}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -191,9 +193,9 @@ footer{margin-top:40px;color:var(--sub);font-size:12px;line-height:1.7;border-to
   </section>
 
   <section class="stats">
-    <div class="stat"><b id="sTotal">–</b><span>近 7 天訊號</span></div>
-    <div class="stat"><b id="sGood" style="color:var(--good)">–</b><span>🟢 有利</span></div>
-    <div class="stat"><b id="sBad" style="color:var(--bad)">–</b><span>🔴 不利</span></div>
+    <div class="stat"><b id="sTotal">–</b><span>近 7 天訊號</span><small id="oTotal"></small></div>
+    <div class="stat"><b id="sGood" style="color:var(--good)">–</b><span>🟢 有利</span><small id="oGood"></small></div>
+    <div class="stat"><b id="sBad" style="color:var(--bad)">–</b><span>🔴 不利</span><small id="oBad"></small></div>
     <div class="stat"><b id="sSym">–</b><span>監控商品</span></div>
   </section>
 
@@ -378,6 +380,12 @@ async function load(){
     $('#sTotal').textContent = recent.length;
     $('#sGood').textContent = recent.filter(s => s.verdict === '有利').length;
     $('#sBad').textContent = recent.filter(s => s.verdict === '不利').length;
+    // 5R 停利、停損 1R、每筆 $20：獲利＝停損前到過 5R；停損＝沒到 5R 就停損；其餘進行中
+    const out = g => { const w = g.filter(s => s.max_r >= 5).length, l = g.filter(s => s.max_r < 5 && s.hit).length, r = w * 5 - l;
+      return `獲利 <i class="w">${w}</i>・停損 <i class="l">${l}</i>・進行中 ${g.length - w - l}<br>5R 停利合計 <i class="${r >= 0 ? 'w' : 'l'}">${r >= 0 ? '+' : ''}${r}R（${r >= 0 ? '+' : '−'}$${Math.abs(r * 20)}）</i>`; };
+    $('#oTotal').innerHTML = out(recent);
+    $('#oGood').innerHTML = out(recent.filter(s => s.verdict === '有利'));
+    $('#oBad').innerHTML = out(recent.filter(s => s.verdict === '不利'));
     $('#sSym').textContent = st.symbols;
     $('#meta').textContent = `最後更新 ${st.updated}（台灣）・每小時掃描 Exness MT4 ${st.symbols} 個商品` + (st.mt4 < st.symbols ? `・${st.symbols - st.mt4} 個用歷史檔` : '')
       + (st.stale && st.stale.length ? `　⚠ ${st.stale.join('、')} 的 MT4 資料沒更新，訊號可能漏掉（重新掛匯出 EA）` : '');
