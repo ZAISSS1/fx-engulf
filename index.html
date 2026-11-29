@@ -111,6 +111,13 @@ input[type=search]{font:inherit;flex:1;min-width:140px;max-width:240px;border:1p
 .tab.on{background:var(--ink);color:var(--bg)}
 select{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;border-radius:999px;font-size:13px;font-weight:600}
 .hnote{font-size:12.5px;color:var(--sub)}
+.symbox{margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.symbox summary{cursor:pointer;font-size:14px;font-weight:700}
+.symwrap{overflow-x:auto;margin-top:8px}
+.symt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.symt th,.symt td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line)}
+.symt th{color:var(--sub);font-weight:600;cursor:pointer} .symt th:first-child,.symt td:first-child{text-align:left}
+.symt .w{color:var(--good);font-weight:700} .symt .l{color:var(--bad);font-weight:700}
 .hstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0 14px}
 .hs{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 .hs b{display:block;font-size:20px;font-weight:800}
@@ -225,6 +232,7 @@ footer{margin-top:40px;color:var(--sub);font-size:12px;line-height:1.7;border-to
       <span class="hnote" id="hcount"></span>
     </div>
     <div class="hstats" id="hstats"></div>
+    <details class="symbox" open><summary>各商品統計（依上面的篩選；勝率＝停損前到過該 R）</summary><div class="symwrap" id="hsym"></div></details>
     <div class="hlist" id="hlist"></div>
     <div class="more"><button id="hmore" hidden>再多顯示 200 筆</button></div>
   </section>
@@ -422,6 +430,7 @@ async function loadHist(){
 }
 $('#hmore').onclick = () => { HSHOW += 200; render(); };
 const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+let HSORT = 'sum';
 function renderHist(){
   if (!HIST) return;
   const q = $('#q').value.trim().toUpperCase(), mon = $('#hmon').value;
@@ -437,6 +446,21 @@ function renderHist(){
   $('#hstats').innerHTML = [1, 2, 3, 5, 10].map(n => tile(rows, n, `停損前到 ${n}R`)).join('')
     + `<div class="hs"><b class="vb">${pct(sl0, slAll)}</b><span>沒到 1R 就停損（${sl0}/${slAll}）</span></div>`
     + tile(good, 5, '🟢 有利 到 5R', 'vg') + tile(bad, 5, '🔴 不利 到 5R', 'vb');
+  // 各商品
+  const rate = (g, n) => { const [y, t] = reach(g, n); return t ? [y / t, `${Math.round(y / t * 100)}%`] : [-1, '–']; };
+  const bySym = {};
+  rows.forEach(s => (bySym[s.sym] ||= []).push(s));
+  const symRows = Object.entries(bySym).map(([k, g]) => {
+    const w = g.filter(s => s.max_r >= 5).length, l = g.filter(s => s.max_r < 5 && s.hit).length;
+    return {sym: k, n: g.length, r1: rate(g, 1), r3: rate(g, 3), r5: rate(g, 5), r10: rate(g, 10), sum: w * 5 - l};
+  });
+  const sk = HSORT;
+  symRows.sort((a, b) => sk === 'sym' ? a.sym.localeCompare(b.sym) : (sk === 'n' || sk === 'sum' ? b[sk] - a[sk] : b[sk][0] - a[sk][0]));
+  const th = (k, t) => `<th data-k="${k}">${t}${HSORT === k ? ' ▾' : ''}</th>`;
+  $('#hsym').innerHTML = symRows.length ? `<table class="symt"><tr>${th('sym', '商品')}${th('n', '筆數')}${th('r1', '到 1R')}${th('r3', '到 3R')}${th('r5', '到 5R')}${th('r10', '到 10R')}${th('sum', '5R 停利合計')}</tr>`
+    + symRows.map(r => `<tr><td><b>${esc(r.sym)}</b></td><td>${r.n}</td><td>${r.r1[1]}</td><td>${r.r3[1]}</td><td>${r.r5[1]}</td><td>${r.r10[1]}</td>`
+      + `<td class="${r.sum >= 0 ? 'w' : 'l'}">${r.sum >= 0 ? '+' : ''}${r.sum}R（${r.sum >= 0 ? '+' : '−'}$${Math.abs(r.sum * 20)}）</td></tr>`).join('') + '</table>' : '';
+  document.querySelectorAll('#hsym th').forEach(t => t.onclick = () => { HSORT = t.dataset.k; renderHist(); });
   $('#hlist').innerHTML = rows.length ? rows.slice(0, HSHOW).map(s => {
     const cls = resCls(s);
     return `<div class="hrow">
