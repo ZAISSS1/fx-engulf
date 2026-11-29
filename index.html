@@ -60,6 +60,10 @@ button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pill.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tfact{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .tfact small{color:var(--sub);font-size:12px;line-height:1.6;flex:1;min-width:220px}
+.dobox{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:#123524;color:#bbf7d0;font-size:14px;line-height:1.6;border:1px solid #1f6f43}
+.dobox small{display:block;color:#86efac;font-size:12px}
+.dotag{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#16a34a;color:#fff;font-size:14px;font-weight:800}
+.lookonly{margin:8px 0 0;padding:6px 10px;border-radius:10px;background:rgba(127,127,127,.15);color:var(--sub);font-size:12px;font-weight:700}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
 .stat b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em}
@@ -199,11 +203,13 @@ footer{margin-top:40px;color:var(--sub);font-size:12px;line-height:1.7;border-to
     </div>
   </section>
 
+  <div class="dobox">✅ <b>只做 H4「有利＋建議」</b>：每筆停損 $20（1R），到 5R（$100）停利。其他週期（1H、日、週、月）和不利、不建議的訊號<b>只看不做</b>。
+    <small>根據：2025-09～2026-11 回測，H4 有利＋建議 15 個月約 +$3,000；1H 兩年不穩定、D1 全做是虧的。</small></div>
   <section class="stats">
     <div class="stat"><b id="sTotal">–</b><span>近 7 天訊號</span><small id="oTotal"></small></div>
     <div class="stat"><b id="sGood" style="color:var(--good)">–</b><span>🟢 有利</span><small id="oGood"></small></div>
     <div class="stat"><b id="sBad" style="color:var(--bad)">–</b><span>🔴 不利</span><small id="oBad"></small></div>
-    <div class="stat"><b id="sSym">–</b><span>監控商品</span></div>
+    <div class="stat"><b id="sDo" style="color:var(--good)">–</b><span>✅ 要做（H4 有利＋建議）</span><small id="oDo"></small></div>
   </section>
 
   <div class="tabs">
@@ -213,7 +219,8 @@ footer{margin-top:40px;color:var(--sub);font-size:12px;line-height:1.7;border-to
   </div>
 
   <div class="bar" id="bar1">
-    <button class="chip on" data-f="all">全部</button>
+    <button class="chip on" data-f="做">✅ 只做（H4 有利＋建議）</button>
+    <button class="chip" data-f="all">全部</button>
     <button class="chip" data-f="有利">🟢 有利</button>
     <button class="chip" data-f="不利">🔴 不利</button>
     <button class="chip" data-f="順勢">只看順勢</button>
@@ -262,9 +269,10 @@ const $ = s => document.querySelector(s);
 const REPO = 'ZAISSS1/fx-engulf';
 const SIDE = {'多': '<span class="up">做多</span>', '空': '<span class="down">放空</span>'};
 const STR = v => `<span class="st st-${v === '強' ? 's' : v === '中' ? 'm' : 'w'}">${v || '弱'}</span>`;
-let ALL = [], STATUS = {}, F = 'all', TFF = 'all', CFG = {tfs: {}, options: ['H1', 'H4', 'D1', 'W1', 'MN']}, DRAFT = {};
+let ALL = [], STATUS = {}, F = '做', TFF = 'all', CFG = {tfs: {}, options: ['H1', 'H4', 'D1', 'W1', 'MN']}, DRAFT = {};
 const TFN = {H1: 'H1', H4: 'H4', D1: '日線', W1: '週線', MN: '月線'};
 const DEF = ['H1', 'H4', 'D1', 'W1', 'MN'];
+const DO = s => (s.tf || 'H4') === 'H4' && s.verdict === '有利' && s.advice !== '不建議';  // 只做的訊號
 const tfn = t => TFN[t || 'H4'] || t;
 const LS = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
@@ -334,7 +342,7 @@ function card(s, fresh){
   const lots = Object.entries(s.lots).map(([k, v]) =>
     `<div class="lot"><span>賠 $${k}</span><b>${v.lot >= 0.01 ? v.lot.toFixed(2) : '—'}</b><span>${v.lot >= 0.01 ? '手' : '太小'}</span></div>`).join('');
   const why = [s.support.length ? `<em>支持</em>　${esc(s.support.join('、'))}` : '', s.against.length ? `<i>反對</i>　${esc(s.against.join('、'))}` : ''].filter(Boolean).join('<br>');
-  return `<article class="card${fresh ? ' fresh' : ''}${s.advice === '不建議' ? ' dim' : ''}">
+  return `<article class="card${fresh ? ' fresh' : ''}${DO(s) ? '' : ' dim'}">
     <div class="top">
       <div><div class="sym">${esc(s.sym)}<span class="tf">${tfn(s.tf)}</span></div><div class="tags">${s.pattern}・${SIDE[s.side]}・${s.trend}</div></div>
       <div class="time">${s.time.slice(5)} MT4</div>
@@ -350,7 +358,7 @@ function card(s, fresh){
     ${s.cost_note ? `<div class="why">手數${esc(s.cost_note)}</div>` : ''}
     <div class="why">${why || '各因素中性'}</div>
     ${s.events && s.events.length ? `<div class="ev">⚠ ${esc(s.events.join('；'))}</div>` : ''}
-    ${s.advice === '不建議' ? `<div class="skip">⛔ 不建議做：${esc(s.skip_why)}</div>` : (s.advice === '建議' ? `<div class="okpick">✅ 建議做（已通過：不追太遠、同組只做一筆）</div>` : '')}
+    ${DO(s) ? `<div class="dotag">✅ 這筆要做：H4 有利＋建議（風險 $20、5R 停利）</div>` : (s.advice === '不建議' ? `<div class="skip">⛔ 不建議做：${esc(s.skip_why)}</div>` : `<div class="lookonly">👀 只看不做（${(s.tf || 'H4') !== 'H4' ? '不是 H4' : '新聞不利'}）</div>`)}
     <div class="res"><b class="${resCls(s)}">📍 結果：${esc(resTxt(s))}</b>　停損前最遠 ${s.max_r ?? 0}R${rTimes(s) ? `<small>${esc(rTimes(s))}（MT4 時間）</small>` : ''}</div>
     <div class="verdict ${good ? 'good' : 'bad'}"><span>${good ? '🟢 有利' : '🔴 不利'}</span><small>${STR(s.strength)}　${s.ratio > 0 ? '+' : ''}${s.ratio.toFixed(2)}</small></div>
   </article>`;
@@ -367,7 +375,7 @@ function render(){
   if (VIEW === 'hist') return renderHist();
   if (VIEW === 'trend') return renderTrend();
   const q = $('#q').value.trim().toUpperCase();
-  const rows = ALL.filter(s => (F === 'all' || s.verdict === F || s.side === F || (F === '順勢' && s.trend === '順勢'))
+  const rows = ALL.filter(s => (F === '做' ? DO(s) : F === 'all' || s.verdict === F || s.side === F || (F === '順勢' && s.trend === '順勢'))
     && (TFF === 'all' || (s.tf || 'H4') === TFF) && (!q || s.sym.includes(q)));
   const latest = ALL.length ? ALL[0].time : '';
   $('#grid').innerHTML = rows.length ? rows.slice(0, 150).map(s => card(s, s.time === latest)).join('') : '<div class="empty">目前沒有符合的訊號</div>';
@@ -394,15 +402,15 @@ async function load(){
     $('#oTotal').innerHTML = out(recent);
     $('#oGood').innerHTML = out(recent.filter(s => s.verdict === '有利'));
     $('#oBad').innerHTML = out(recent.filter(s => s.verdict === '不利'));
-    $('#sSym').textContent = st.symbols;
+    $('#sDo').textContent = recent.filter(DO).length; $('#oDo').innerHTML = out(recent.filter(DO));
     $('#meta').textContent = `最後更新 ${st.updated}（台灣）・每小時掃描 Exness MT4 ${st.symbols} 個商品` + (st.mt4 < st.symbols ? `・${st.symbols - st.mt4} 個用歷史檔` : '')
       + (st.stale && st.stale.length ? `　⚠ ${st.stale.join('、')} 的 MT4 資料沒更新，訊號可能漏掉（重新掛匯出 EA）` : '');
     drawTfChips(); render();
     const top = ALL[0];
     if (top && LS.get('seen') !== top.id){
       if (LS.get('seen') && 'Notification' in window && Notification.permission === 'granted'){
-        const n = ALL.filter(s => s.time === top.time);
-        new Notification(`吞噬線｜${n.length} 筆新訊號`, {body: n.map(s => `${s.sym} ${tfn(s.tf)} ${s.side === '多' ? '做多' : '放空'} ${s.verdict}`).join('\n'), tag: 'fx-engulf', icon: 'icon-180.png'});
+        const n = ALL.filter(s => s.time === top.time && DO(s));
+        if (n.length) new Notification(`✅ 要做｜${n.length} 筆 H4 有利＋建議`, {body: n.map(s => `${s.sym} ${tfn(s.tf)} ${s.side === '多' ? '做多' : '放空'} ${s.verdict}`).join('\n'), tag: 'fx-engulf', icon: 'icon-180.png'});
       }
       LS.set('seen', top.id);
     }
@@ -434,7 +442,7 @@ let HSORT = 'sum';
 function renderHist(){
   if (!HIST) return;
   const q = $('#q').value.trim().toUpperCase(), mon = $('#hmon').value;
-  const rows = HIST.filter(s => (F === 'all' || s.verdict === F || s.side === F || (F === '順勢' && s.trend === '順勢'))
+  const rows = HIST.filter(s => (F === '做' ? DO(s) : F === 'all' || s.verdict === F || s.side === F || (F === '順勢' && s.trend === '順勢'))
     && (TFF === 'all' || (s.tf || 'H4') === TFF) && (!q || s.sym.includes(q)) && (mon === 'all' || s.time.startsWith(mon)));
   // 每個 R：到過＝成功；還沒到就停損＝失敗；還在跑又沒到＝不算
   const reach = (g, n) => { const y = g.filter(s => s.max_r >= n).length, no = g.filter(s => s.max_r < n && s.hit).length; return [y, y + no]; };
