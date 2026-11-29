@@ -379,7 +379,8 @@ async function load(){
     $('#sGood').textContent = recent.filter(s => s.verdict === '有利').length;
     $('#sBad').textContent = recent.filter(s => s.verdict === '不利').length;
     $('#sSym').textContent = st.symbols;
-    $('#meta').textContent = `最後更新 ${st.updated}（台灣）・每小時掃描 Exness MT4 ${st.symbols} 個商品` + (st.mt4 < st.symbols ? `・${st.symbols - st.mt4} 個用歷史檔` : '');
+    $('#meta').textContent = `最後更新 ${st.updated}（台灣）・每小時掃描 Exness MT4 ${st.symbols} 個商品` + (st.mt4 < st.symbols ? `・${st.symbols - st.mt4} 個用歷史檔` : '')
+      + (st.stale && st.stale.length ? `　⚠ ${st.stale.join('、')} 的 MT4 資料沒更新，訊號可能漏掉（重新掛匯出 EA）` : '');
     drawTfChips(); render();
     const top = ALL[0];
     if (top && LS.get('seen') !== top.id){
