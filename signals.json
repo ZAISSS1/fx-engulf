@@ -54,10 +54,10 @@
   "ext_atr": -6.13,
   "created": "2026-12-05 17:05",
   "max_r": 0.0,
-  "hit": "",
+  "hit": "2026-12-05 09:00",
   "r_t": {},
-  "result": "進行中",
-  "done": false
+  "result": "停損",
+  "done": true
  },
  {
   "id": "GBPUSD_H1_202612041700",
