@@ -51,10 +51,10 @@
   "ext_atr": 2.19,
   "created": "2027-01-02 16:05",
   "max_r": 0.19,
-  "hit": "",
+  "hit": "2027-01-02 09:00",
   "r_t": {},
-  "result": "進行中",
-  "done": false
+  "result": "停損",
+  "done": true
  },
  {
   "id": "EURJPY_H1_202612311500",
