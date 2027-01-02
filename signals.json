@@ -50,7 +50,7 @@
   "source": "MT4 匯出",
   "ext_atr": 1.7,
   "created": "2027-01-02 21:05",
-  "max_r": 0.0,
+  "max_r": 0.39,
   "hit": "",
   "r_t": {},
   "result": "進行中",
@@ -108,10 +108,10 @@
   "ext_atr": -2.77,
   "created": "2027-01-02 19:05",
   "max_r": 0.35,
-  "hit": "",
+  "hit": "2027-01-02 13:00",
   "r_t": {},
-  "result": "進行中",
-  "done": false
+  "result": "停損",
+  "done": true
  },
  {
   "id": "ETHUSD_H1_202701021000",
